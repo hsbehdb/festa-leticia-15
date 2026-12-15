@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import {
+  ArrowLeft,
   Search,
   LogOut,
   UserCheck,
@@ -89,15 +90,27 @@ export default function FeedView({
     <div className="min-h-screen pb-16">
       <header className="sticky top-0 z-30 bg-night-950/85 backdrop-blur-md border-b border-gold/20 no-print">
         <div className="max-w-4xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <button onClick={onGoInvitation} className="text-left group">
-            <h1 className="text-base sm:text-lg font-bold text-gold group-hover:text-gold-light transition-colors">
-              15 Anos • Leticia
-            </h1>
-            <p className="text-xs text-mist">
-              {stats.totalPeople}{' '}
-              {stats.totalPeople === 1 ? 'pessoa na lista' : 'pessoas na lista'}
-            </p>
-          </button>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onGoInvitation}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-pearl hover:text-gold bg-night-900/90 border border-gold/30 px-3 py-2 rounded-xl transition-all shrink-0"
+              title="Voltar para a página inicial do convite"
+            >
+              <ArrowLeft className="w-4 h-4 text-gold" />
+              <span>Convite</span>
+            </button>
+
+            <button type="button" onClick={onGoInvitation} className="text-left group">
+              <h1 className="text-base sm:text-lg font-bold text-gold group-hover:text-gold-light transition-colors leading-tight">
+                15 Anos • Leticia
+              </h1>
+              <p className="text-xs text-mist">
+                {stats.totalPeople}{' '}
+                {stats.totalPeople === 1 ? 'pessoa na lista' : 'pessoas na lista'}
+              </p>
+            </button>
+          </div>
 
           <div className="flex items-center gap-2">
             {isAdmin ? (
@@ -160,7 +173,6 @@ export default function FeedView({
               </div>
             </div>
 
-            {/* Filtro rápido para o Admin gerenciar solicitações */}
             <div className="flex flex-wrap items-center gap-2">
               {[
                 { id: 'all', label: `Todas (${stats.totalGuests})` },
