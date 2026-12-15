@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, Clock, MapPin, Heart, Sparkles, Navigation } from 'lucide-react';
+import { Calendar, Clock, MapPin, Heart, Sparkles, Navigation, Users, ShieldCheck } from 'lucide-react';
 import LanternCanvas from './LanternCanvas';
 
 const EVENT_DATE = new Date('2027-02-06T20:00:00-03:00').getTime();
 
-export default function InvitationView({ onEnterClick }) {
+export default function InvitationView({
+  onConfirmClick,
+  onViewListClick,
+  onAdminClick,
+  isAdmin,
+}) {
   const [countdown, setCountdown] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
@@ -109,22 +114,42 @@ export default function InvitationView({ onEnterClick }) {
 
           <div className="flex flex-col items-center gap-3">
             <button
-              onClick={onEnterClick}
+              onClick={onConfirmClick}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gold hover:bg-gold-light text-night-950 font-semibold px-8 py-3.5 rounded-full shadow-lg shadow-gold/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
               <Sparkles className="w-4 h-4" />
-              Confirmar Presença / Acessar Lista
+              Confirmar Presença
             </button>
 
-            <a
-              href={mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-mist hover:text-gold transition-colors mt-1"
+            <button
+              onClick={onViewListClick}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-night-950/65 hover:bg-night-950 border border-gold/35 text-pearl text-xs sm:text-sm font-medium px-6 py-2.5 rounded-full transition-all"
             >
-              <Navigation className="w-3.5 h-3.5" />
-              Ver rota no Google Maps
-            </a>
+              <Users className="w-4 h-4 text-gold" />
+              Ver Lista de Confirmados
+            </button>
+
+            <div className="flex flex-wrap items-center justify-center gap-4 mt-2">
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-mist hover:text-gold transition-colors"
+              >
+                <Navigation className="w-3.5 h-3.5" />
+                Ver rota no Google Maps
+              </a>
+
+              <span className="text-gold/30">•</span>
+
+              <button
+                onClick={onAdminClick}
+                className="inline-flex items-center gap-1 text-xs text-mist/75 hover:text-gold transition-colors"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-gold/80" />
+                {isAdmin ? 'Painel Admin' : 'Área da Anfitriã'}
+              </button>
+            </div>
           </div>
         </div>
       </main>
