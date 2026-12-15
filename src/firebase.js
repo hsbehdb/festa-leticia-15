@@ -13,6 +13,7 @@ const firebaseConfig = {
 
 export const ADMIN_EMAILS = [
   'gustavogoulartsantos.0310@gmail.com',
+  'fabiolagoulart.odonto@gmail.com',
 ];
 
 export const isAdminEmail = (email) =>
