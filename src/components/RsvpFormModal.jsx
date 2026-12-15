@@ -11,14 +11,15 @@ function formatWhatsApp(value) {
 }
 
 const COMPANION_TYPES = ['Adulto', 'Criança', 'Cônjuge', 'Filho(a)', 'Familiar', 'Amigo(a)'];
+const MAX_COMPANIONS = 2;
 
 export default function RsvpFormModal({ user, existingGuest, onClose, onSaved }) {
-  // Começa sempre vazio para novos convidados (não puxa o nome da conta Google)
   const [name, setName] = useState(existingGuest?.name || '');
   const [whatsapp, setWhatsapp] = useState('');
-  const [companions, setCompanions] = useState(existingGuest?.companions || []);
+  const [companions, setCompanions] = useState(
+    (existingGuest?.companions || []).slice(0, MAX_COMPANIONS)
+  );
   const [message, setMessage] = useState(existingGuest?.message || '');
-  const [dietaryNotes, setDietaryNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -30,7 +31,6 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
         if (snap.exists()) {
           const data = snap.data();
           setWhatsapp(data.whatsapp || '');
-          setDietaryNotes(data.dietaryNotes || '');
         }
       } catch (err) {
         console.error('Erro ao carregar dados privados:', err);
@@ -40,6 +40,7 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
   }, [existingGuest, user.uid]);
 
   const addCompanion = () => {
+    if (companions.length >= MAX_COMPANIONS) return;
     setCompanions([...companions, { name: '', type: 'Adulto' }]);
   };
 
@@ -69,6 +70,7 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
 
     const validCompanions = companions
       .filter((c) => c.name.trim() !== '')
+      .slice(0, MAX_COMPANIONS)
       .map((c) => ({ name: c.name.trim(), type: c.type }));
 
     setSaving(true);
@@ -97,7 +99,6 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
         {
           email: user.email || '',
           whatsapp: whatsapp.trim(),
-          dietaryNotes: dietaryNotes.trim(),
           updatedAt: serverTimestamp(),
         },
         { merge: true }
@@ -164,16 +165,22 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-medium text-pearl">
-                Acompanhantes ({companions.length})
+                Acompanhantes ({companions.length}/{MAX_COMPANIONS})
               </label>
-              <button
-                type="button"
-                onClick={addCompanion}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-gold hover:text-gold-light"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Adicionar Acompanhante
-              </button>
+              {companions.length < MAX_COMPANIONS ? (
+                <button
+                  type="button"
+                  onClick={addCompanion}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-gold hover:text-gold-light"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Adicionar Acompanhante
+                </button>
+              ) : (
+                <span className="text-[11px] text-mist/80">
+                  Limite máximo atingido
+                </span>
+              )}
             </div>
 
             {companions.length === 0 ? (
@@ -227,19 +234,6 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Deixe uma mensagem carinhosa..."
               className="w-full bg-night-950/70 border border-gold/25 rounded-xl px-4 py-2.5 text-sm text-pearl focus:outline-none focus:border-gold resize-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-pearl mb-1.5">
-              Restrição alimentar ou observação (opcional — privado)
-            </label>
-            <input
-              type="text"
-              value={dietaryNotes}
-              onChange={(e) => setDietaryNotes(e.target.value)}
-              placeholder="Ex: Sem glúten, vegetariano, alergia..."
-              className="w-full bg-night-950/70 border border-gold/25 rounded-xl px-4 py-2.5 text-sm text-pearl focus:outline-none focus:border-gold"
             />
           </div>
 
