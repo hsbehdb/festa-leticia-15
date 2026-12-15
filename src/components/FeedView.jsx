@@ -12,32 +12,48 @@ import {
   Users,
   CheckCircle2,
   Sparkles,
+  Clock,
 } from 'lucide-react';
 import { auth } from '../firebase';
 import AdminGuestModal from './AdminGuestModal';
 
-export default function FeedView({ user, isAdmin, guests, myGuest, onOpenRsvp, onGoInvitation }) {
+export default function FeedView({
+  user,
+  isAdmin,
+  guests,
+  onOpenRsvp,
+  onGoInvitation,
+  onAdminLogin,
+}) {
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'pending' | 'confirmed'
   const [viewMode, setViewMode] = useState('feed');
   const [selectedGuest, setSelectedGuest] = useState(null);
 
   const filteredGuests = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return guests;
-    return guests.filter(
-      (g) =>
+    return guests.filter((g) => {
+      const matchesSearch =
+        !q ||
         g.name?.toLowerCase().includes(q) ||
-        g.companions?.some((c) => c.name.toLowerCase().includes(q))
-    );
-  }, [guests, search]);
+        g.companions?.some((c) => c.name.toLowerCase().includes(q));
+
+      if (!matchesSearch) return false;
+      if (statusFilter === 'pending') return !g.confirmationSent;
+      if (statusFilter === 'confirmed') return Boolean(g.confirmationSent);
+      return true;
+    });
+  }, [guests, search, statusFilter]);
 
   const stats = useMemo(() => {
     const totalPeople = guests.reduce((acc, g) => acc + (g.totalPeople || 1), 0);
     const totalConfirmedByAdmin = guests.filter((g) => g.confirmationSent).length;
+    const totalPending = guests.length - totalConfirmedByAdmin;
     return {
       totalGuests: guests.length,
       totalPeople,
       totalConfirmedByAdmin,
+      totalPending,
     };
   }, [guests]);
 
@@ -47,7 +63,7 @@ export default function FeedView({ user, isAdmin, guests, myGuest, onOpenRsvp, o
       `"${(g.name || '').replace(/"/g, '""')}"`,
       g.totalPeople || 1,
       `"${(g.companions || []).map((c) => `${c.name} (${c.type})`).join('; ')}"`,
-      g.confirmationSent ? 'Confirmado pela Anfitriã' : 'Aguardando',
+      g.confirmationSent ? 'Confirmado pela Anfitriã' : 'Esperando confirmação da anfitriã',
       `"${(g.message || '').replace(/"/g, '""')}"`,
     ]);
     const csvContent = '\uFEFF' + [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -78,16 +94,28 @@ export default function FeedView({ user, isAdmin, guests, myGuest, onOpenRsvp, o
               15 Anos • Leticia
             </h1>
             <p className="text-xs text-mist">
-              {stats.totalPeople} {stats.totalPeople === 1 ? 'pessoa confirmada' : 'pessoas confirmadas'}
+              {stats.totalPeople}{' '}
+              {stats.totalPeople === 1 ? 'pessoa na lista' : 'pessoas na lista'}
             </p>
           </button>
 
           <div className="flex items-center gap-2">
-            {isAdmin && (
+            {isAdmin ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-gold/15 text-gold border border-gold/40 px-3 py-1.5 rounded-full">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Modo Administrador
               </span>
+            ) : (
+              !user && (
+                <button
+                  onClick={onAdminLogin}
+                  className="inline-flex items-center gap-1 text-xs text-mist hover:text-gold border border-gold/25 px-2.5 py-1.5 rounded-xl transition-colors"
+                  title="Acesso exclusivo da anfitriã"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-gold" />
+                  Admin
+                </button>
+              )
             )}
 
             <button
@@ -95,17 +123,19 @@ export default function FeedView({ user, isAdmin, guests, myGuest, onOpenRsvp, o
               className="inline-flex items-center gap-1.5 bg-gold hover:bg-gold-light text-night-950 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-all"
             >
               <UserCheck className="w-4 h-4" />
-              {myGuest ? 'Minha Confirmação' : 'Confirmar Presença'}
+              Confirmar Presença
             </button>
 
-            <button
-              onClick={() => signOut(auth)}
-              className="p-2 text-mist hover:text-[#F87171] rounded-xl transition-colors"
-              title="Sair"
-              aria-label="Sair"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            {user && (
+              <button
+                onClick={() => signOut(auth)}
+                className="p-2 text-mist hover:text-[#F87171] rounded-xl transition-colors"
+                title="Sair da conta Admin"
+                aria-label="Sair"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -119,15 +149,36 @@ export default function FeedView({ user, isAdmin, guests, myGuest, onOpenRsvp, o
                 <p className="text-2xl font-bold text-gold mt-1">{stats.totalPeople}</p>
               </div>
               <div className="glass-card rounded-2xl p-4">
-                <p className="text-xs text-mist">Confirmações</p>
-                <p className="text-2xl font-bold text-pearl mt-1">{stats.totalGuests}</p>
+                <p className="text-xs text-mist">Esperando</p>
+                <p className="text-2xl font-bold text-pearl mt-1">{stats.totalPending}</p>
               </div>
               <div className="glass-card rounded-2xl p-4">
-                <p className="text-xs text-mist">Enviadas (Admin)</p>
+                <p className="text-xs text-mist">Confirmadas</p>
                 <p className="text-2xl font-bold text-[#4ADE80] mt-1">
                   {stats.totalConfirmedByAdmin}
                 </p>
               </div>
+            </div>
+
+            {/* Filtro rápido para o Admin gerenciar solicitações */}
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { id: 'all', label: `Todas (${stats.totalGuests})` },
+                { id: 'pending', label: `Esperando (${stats.totalPending})` },
+                { id: 'confirmed', label: `Confirmadas (${stats.totalConfirmedByAdmin})` },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-all ${
+                    statusFilter === tab.id
+                      ? 'bg-gold text-night-950 border-gold font-semibold'
+                      : 'glass-card text-mist hover:text-pearl border-gold/25'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -181,7 +232,7 @@ export default function FeedView({ user, isAdmin, guests, myGuest, onOpenRsvp, o
 
         <div className="hidden print-only mb-4">
           <h2 className="text-xl font-bold">Lista de Portaria — 15 Anos da Leticia</h2>
-          <p className="text-sm">Total de pessoas confirmadas: {stats.totalPeople}</p>
+          <p className="text-sm">Total de pessoas na lista: {stats.totalPeople}</p>
         </div>
 
         {filteredGuests.length === 0 ? (
@@ -224,7 +275,7 @@ export default function FeedView({ user, isAdmin, guests, myGuest, onOpenRsvp, o
                     className={`inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
                       guest.confirmationSent
                         ? 'bg-[#4ADE80]/15 text-[#4ADE80] border border-[#4ADE80]/30'
-                        : 'bg-lavender/15 text-mist border border-lavender/30'
+                        : 'bg-gold/15 text-gold border border-gold/30'
                     }`}
                   >
                     {guest.confirmationSent ? (
@@ -232,7 +283,9 @@ export default function FeedView({ user, isAdmin, guests, myGuest, onOpenRsvp, o
                         <CheckCircle2 className="w-3 h-3" /> Confirmado pela anfitriã
                       </>
                     ) : (
-                      'Aguardando confirmação'
+                      <>
+                        <Clock className="w-3 h-3" /> Esperando confirmação da anfitriã
+                      </>
                     )}
                   </span>
                 </div>
@@ -296,9 +349,9 @@ export default function FeedView({ user, isAdmin, guests, myGuest, onOpenRsvp, o
                     <td className="p-4 text-pearl">{g.totalPeople || 1}</td>
                     <td className="p-4">
                       {g.confirmationSent ? (
-                        <span className="text-[#4ADE80]">Enviada ✓</span>
+                        <span className="text-[#4ADE80]">Confirmada ✓</span>
                       ) : (
-                        <span className="text-mist">Pendente</span>
+                        <span className="text-gold">Esperando</span>
                       )}
                     </td>
                   </tr>
