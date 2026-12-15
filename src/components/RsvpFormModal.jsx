@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import React, { useState } from 'react';
+import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { X, Plus, Trash2, CheckCircle2, Lock } from 'lucide-react';
 import { db } from '../firebase';
 
@@ -13,32 +13,14 @@ function formatWhatsApp(value) {
 const COMPANION_TYPES = ['Adulto', 'Criança', 'Cônjuge', 'Filho(a)', 'Familiar', 'Amigo(a)'];
 const MAX_COMPANIONS = 2;
 
-export default function RsvpFormModal({ user, existingGuest, onClose, onSaved }) {
-  const [name, setName] = useState(existingGuest?.name || '');
+export default function RsvpFormModal({ onClose, onSaved }) {
+  const [name, setName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
-  const [companions, setCompanions] = useState(
-    (existingGuest?.companions || []).slice(0, MAX_COMPANIONS)
-  );
-  const [message, setMessage] = useState(existingGuest?.message || '');
+  const [companions, setCompanions] = useState([]);
+  const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [showSuccessBox, setShowSuccessBox] = useState(false);
-
-  useEffect(() => {
-    const loadPrivate = async () => {
-      if (!existingGuest) return;
-      try {
-        const snap = await getDoc(doc(db, 'guests', user.uid, 'private', 'info'));
-        if (snap.exists()) {
-          const data = snap.data();
-          setWhatsapp(data.whatsapp || '');
-        }
-      } catch (err) {
-        console.error('Erro ao carregar dados privados:', err);
-      }
-    };
-    loadPrivate();
-  }, [existingGuest, user.uid]);
 
   const addCompanion = () => {
     if (companions.length >= MAX_COMPANIONS) return;
@@ -76,39 +58,31 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
 
     setSaving(true);
     try {
-      const publicRef = doc(db, 'guests', user.uid);
-      const privateRef = doc(db, 'guests', user.uid, 'private', 'info');
+      const guestRef = doc(collection(db, 'guests'));
+      const guestId = guestRef.id;
+      const privateRef = doc(db, 'guests', guestId, 'private', 'info');
 
-      await setDoc(
-        publicRef,
-        {
-          uid: user.uid,
-          name: name.trim(),
-          companions: validCompanions,
-          totalPeople: 1 + validCompanions.length,
-          message: message.trim(),
-          confirmationSent: existingGuest?.confirmationSent || false,
-          confirmationSentAt: existingGuest?.confirmationSentAt || null,
-          createdAt: existingGuest?.createdAt || serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
+      await setDoc(guestRef, {
+        uid: guestId,
+        name: name.trim(),
+        companions: validCompanions,
+        totalPeople: 1 + validCompanions.length,
+        message: message.trim(),
+        confirmationSent: false,
+        confirmationSentAt: null,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
 
-      await setDoc(
-        privateRef,
-        {
-          email: user.email || '',
-          whatsapp: whatsapp.trim(),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
+      await setDoc(privateRef, {
+        whatsapp: whatsapp.trim(),
+        createdAt: serverTimestamp(),
+      });
 
       setShowSuccessBox(true);
     } catch (err) {
       console.error(err);
-      setError('Erro ao salvar sua confirmação. Tente novamente.');
+      setError('Erro ao enviar sua solicitação. Tente novamente.');
     } finally {
       setSaving(false);
     }
@@ -123,7 +97,7 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
           </div>
 
           <h3 className="text-xl font-bold text-gold mb-3">
-            Presença Registrada!
+            Solicitação Enviada!
           </h3>
 
           <p className="text-sm sm:text-base text-pearl leading-relaxed mb-4">
@@ -160,7 +134,7 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
         </button>
 
         <h2 className="text-xl sm:text-2xl font-bold text-gold">
-          {existingGuest ? 'Atualizar minha confirmação' : 'Confirmar Presença'}
+          Confirmar Presença
         </h2>
         <p className="text-xs sm:text-sm text-mist mt-1 mb-6">
           Preencha seus dados e adicione quem irá com você.
@@ -284,11 +258,7 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
             className="w-full inline-flex items-center justify-center gap-2 bg-gold hover:bg-gold-light text-night-950 font-semibold py-3.5 rounded-xl transition-all disabled:opacity-60"
           >
             <CheckCircle2 className="w-4 h-4" />
-            {saving
-              ? 'Salvando...'
-              : existingGuest
-              ? 'Atualizar minha confirmação'
-              : 'Confirmar Presença'}
+            {saving ? 'Enviando...' : 'Confirmar Presença'}
           </button>
         </form>
       </div>
