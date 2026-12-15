@@ -9,17 +9,16 @@ import RsvpFormModal from './components/RsvpFormModal';
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [screen, setScreen] = useState('invitation');
+  const [screen, setScreen] = useState('invitation'); // 'invitation' | 'feed' | 'auth'
   const [guests, setGuests] = useState([]);
   const [showRsvpModal, setShowRsvpModal] = useState(false);
 
   const isAdmin = isAdminEmail(user?.email);
 
+  // Observa login apenas para contas de Administrador
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      setAuthReady(true);
       if (currentUser && screen === 'auth') {
         setScreen('feed');
       }
@@ -27,62 +26,64 @@ export default function App() {
     return () => unsub();
   }, [screen]);
 
+  // Carrega a lista de convidados em tempo real para todos (sem exigir login)
   useEffect(() => {
-    if (!user) {
-      setGuests([]);
-      return;
-    }
     const q = query(collection(db, 'guests'), orderBy('createdAt', 'desc'));
-    const unsub = onSnapshot(q, (snapshot) => {
-      const list = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-      setGuests(list);
-    });
+    const unsub = onSnapshot(
+      q,
+      (snapshot) => {
+        const list = snapshot.docs.map((d) => ({
+          id: d.id,
+          uid: d.id,
+          ...d.data(),
+        }));
+        setGuests(list);
+      },
+      (err) => {
+        console.error('Erro ao carregar lista:', err);
+      }
+    );
     return () => unsub();
-  }, [user]);
+  }, []);
 
-  const myGuest = guests.find((g) => g.uid === user?.uid);
-
-  const handleEnterFromInvitation = () => {
-    if (user) {
-      setScreen('feed');
-    } else {
-      setScreen('auth');
-    }
+  const handleConfirmFromInvitation = () => {
+    setScreen('feed');
+    setShowRsvpModal(true);
   };
 
-  if (!authReady) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-gold text-sm">
-        Carregando...
-      </div>
-    );
-  }
+  const handleViewListFromInvitation = () => {
+    setScreen('feed');
+    setShowRsvpModal(false);
+  };
 
   return (
     <>
       {screen === 'invitation' && (
-        <InvitationView onEnterClick={handleEnterFromInvitation} />
+        <InvitationView
+          onConfirmClick={handleConfirmFromInvitation}
+          onViewListClick={handleViewListFromInvitation}
+          onAdminClick={() => setScreen(isAdmin ? 'feed' : 'auth')}
+          isAdmin={isAdmin}
+        />
       )}
 
       {screen === 'auth' && !user && (
-        <AuthView onBack={() => setScreen('invitation')} />
+        <AuthView onBack={() => setScreen('feed')} />
       )}
 
-      {(screen === 'feed' || (screen === 'auth' && user)) && user && (
+      {(screen === 'feed' || (screen === 'auth' && user)) && (
         <FeedView
           user={user}
           isAdmin={isAdmin}
           guests={guests}
-          myGuest={myGuest}
           onOpenRsvp={() => setShowRsvpModal(true)}
           onGoInvitation={() => setScreen('invitation')}
+          onAdminLogin={() => setScreen('auth')}
         />
       )}
 
-      {showRsvpModal && user && (
+      {showRsvpModal && (
         <RsvpFormModal
-          user={user}
-          existingGuest={myGuest}
           onClose={() => setShowRsvpModal(false)}
           onSaved={() => setShowRsvpModal(false)}
         />
