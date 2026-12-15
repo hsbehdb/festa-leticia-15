@@ -13,7 +13,8 @@ function formatWhatsApp(value) {
 const COMPANION_TYPES = ['Adulto', 'Criança', 'Cônjuge', 'Filho(a)', 'Familiar', 'Amigo(a)'];
 
 export default function RsvpFormModal({ user, existingGuest, onClose, onSaved }) {
-  const [name, setName] = useState(existingGuest?.name || user.displayName || '');
+  // Começa sempre vazio para novos convidados (não puxa o nome da conta Google)
+  const [name, setName] = useState(existingGuest?.name || '');
   const [whatsapp, setWhatsapp] = useState('');
   const [companions, setCompanions] = useState(existingGuest?.companions || []);
   const [message, setMessage] = useState(existingGuest?.message || '');
@@ -54,6 +55,11 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (name.trim().length < 2) {
+      setError('Digite seu nome completo para confirmar presença.');
+      return;
+    }
 
     const cleanDigits = whatsapp.replace(/\D/g, '');
     if (cleanDigits.length < 10) {
@@ -130,9 +136,10 @@ export default function RsvpFormModal({ user, existingGuest, onClose, onSaved })
             <input
               type="text"
               required
+              autoComplete="off"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Seu nome completo"
+              placeholder="Digite seu nome e sobrenome"
               className="w-full bg-night-950/70 border border-gold/25 rounded-xl px-4 py-3 text-sm text-pearl focus:outline-none focus:border-gold"
             />
           </div>
