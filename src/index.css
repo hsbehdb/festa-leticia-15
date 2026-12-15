@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background: radial-gradient(circle at top, #1D113D 0%, #120B29 70%);
+    min-height: 100vh;
+  }
+}
+
+.glass-card {
+  background: rgba(43, 23, 77, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(232, 195, 116, 0.25);
+}
+
+.gold-glow {
+  text-shadow: 0 0 24px rgba(232, 195, 116, 0.45);
+}
+
+/* Estilos limpos para impressão da lista de portaria (PDF) */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .glass-card {
+    background: #ffffff !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+    color: #111827 !important;
+  }
+}

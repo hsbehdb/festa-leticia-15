@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Substitua pelo seu e-mail de Administrador
+    function isAdmin() {
+      return request.auth != null &&
+        request.auth.token.email in [
+          'seu-email-admin@gmail.com'
+        ];
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    match /guests/{uid} {
+      allow read: if isSignedIn();
+
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.confirmationSent == false;
+
+      allow update: if isAdmin() || (
+        isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.confirmationSent == resource.data.confirmationSent
+        && request.resource.data.confirmationSentAt == resource.data.confirmationSentAt
+      );
+
+      allow delete: if isAdmin();
+
+      match /private/{docId} {
+        allow read, write: if isOwner(uid) || isAdmin();
+        allow delete: if isAdmin();
+      }
+    }
+  }
+}
