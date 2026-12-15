@@ -2,19 +2,17 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
-// Substitua pelos dados do seu projeto Firebase
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'SUA_API_KEY',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'SEU_PROJETO.firebaseapp.com',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'SEU_PROJETO_ID',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'SEU_PROJETO.appspot.com',
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || 'SEU_SENDER_ID',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || 'SEU_APP_ID',
+  apiKey: "AIzaSyDC7Z8MtjmkrSY6y4D_ms940iHPd54CjeQ",
+  authDomain: "festa-leticia-15.firebaseapp.com",
+  projectId: "festa-leticia-15",
+  storageBucket: "festa-leticia-15.firebasestorage.app",
+  messagingSenderId: "499055957529",
+  appId: "1:499055957529:web:c2473f9ee5b8645bf87c88"
 };
 
-// Lista de e-mails com permissão de Administrador (mantenha igual no firestore.rules)
 export const ADMIN_EMAILS = [
-  'seu-email-admin@gmail.com',
+  'gustavogoulartsantos.0310@gmail.com',
 ];
 
 export const isAdminEmail = (email) =>
