@@ -4,23 +4,172 @@
 
 @layer base {
   body {
-    background: radial-gradient(circle at top, #1D113D 0%, #120B29 70%);
-    min-height: 100vh;
+    background-color: #0b0518;
+    color: #fdf8f0;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
-.glass-card {
-  background: rgba(43, 23, 77, 0.55);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(232, 195, 116, 0.25);
+/* Tipografia temática */
+.font-poetic {
+  font-family: 'Cormorant Garamond', Georgia, serif;
 }
 
+.font-script {
+  font-family: 'Great Vibes', 'Alex Brush', cursive;
+}
+
+/* Brilho dourado no nome da aniversariante */
 .gold-glow {
-  text-shadow: 0 0 24px rgba(232, 195, 116, 0.45);
+  text-shadow:
+    0 0 18px rgba(251, 191, 36, 0.55),
+    0 0 42px rgba(245, 158, 11, 0.35),
+    0 4px 12px rgba(0, 0, 0, 0.65);
 }
 
-/* Estilos limpos para impressão da lista de portaria (PDF) */
+/* Cartão de vidro real com borda interna luminosa */
+.glass-card {
+  background: linear-gradient(
+    160deg,
+    rgba(30, 14, 56, 0.78) 0%,
+    rgba(16, 7, 34, 0.88) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  box-shadow:
+    0 20px 50px rgba(5, 2, 14, 0.75),
+    inset 0 1px 0 rgba(254, 243, 199, 0.16);
+}
+
+/* Animação de reflexo de luz passando nos botões */
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  45%,
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+@keyframes sunSlowSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes lanternAuraPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+.sun-crest-spin {
+  animation: sunSlowSpin 38s linear infinite;
+}
+
+.lantern-aura {
+  animation: lanternAuraPulse 4.5s ease-in-out infinite;
+}
+
+/* Botão Principal — Ouro Líquido com brilho deslizante */
+.btn-rapunzel-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    #fef08a 0%,
+    #f59e0b 45%,
+    #d97706 75%,
+    #fbbf24 100%
+  );
+  color: #1c0b33;
+  border: 1px solid rgba(254, 249, 195, 0.85);
+  box-shadow:
+    0 10px 28px -4px rgba(245, 158, 11, 0.55),
+    0 0 18px rgba(251, 191, 36, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.75);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    filter 0.25s ease;
+}
+
+.btn-rapunzel-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.65),
+    transparent
+  );
+  animation: shimmerSweep 4.2s infinite ease-in-out;
+  pointer-events: none;
+}
+
+.btn-rapunzel-primary:hover {
+  transform: translateY(-2px) scale(1.015);
+  filter: brightness(1.06);
+  box-shadow:
+    0 14px 34px -2px rgba(245, 158, 11, 0.72),
+    0 0 26px rgba(253, 224, 71, 0.5),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+
+.btn-rapunzel-primary:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Botão Secundário — Cristal Ametista com filete dourado */
+.btn-rapunzel-secondary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    rgba(46, 20, 82, 0.72) 0%,
+    rgba(22, 9, 44, 0.85) 100%
+  );
+  color: #fdf6e7;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  box-shadow:
+    0 8px 22px rgba(6, 2, 18, 0.55),
+    inset 0 1px 0 rgba(253, 230, 138, 0.22);
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-rapunzel-secondary:hover {
+  border-color: rgba(253, 224, 71, 0.85);
+  background: linear-gradient(
+    180deg,
+    rgba(64, 28, 112, 0.82) 0%,
+    rgba(29, 12, 56, 0.92) 100%
+  );
+  box-shadow:
+    0 10px 26px rgba(245, 158, 11, 0.24),
+    inset 0 1px 0 rgba(253, 230, 138, 0.4);
+  transform: translateY(-1.5px);
+}
+
+.btn-rapunzel-secondary:active {
+  transform: scale(0.985);
+}
+
+/* Impressão de Portaria */
 @media print {
   body {
     background: #ffffff !important;
